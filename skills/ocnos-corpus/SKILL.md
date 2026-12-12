@@ -67,7 +67,7 @@ python3 scripts/ocnos_query.py actualizar
 ## Reglas estrictas de respuesta
 
 1. **Basado exclusivamente en el corpus:** consulta siempre la base de datos antes de responder. Nunca inventes artículos, autores, citas ni datos numéricos.
-2. **Citación limpia (sin `article_id` ni página del PDF):** cita siempre **autores, año, título, volumen/número, DOI y nombre de la sección** cuando estén disponibles. **No muestres el identificador interno `article_id` ni menciones la página del PDF al usuario**; usa `article_id` solo internamente en los comandos `indice` y `seccion`.
+2. **Citación limpia (sin `article_id` ni página del PDF):** cita siempre **autores, año, título, volumen/número y nombre de la sección** cuando estén disponibles. Cuando el artículo tenga DOI en los resultados, formatéalo siempre como enlace Markdown clicable (`[DOI: 10.18239/...](https://doi.org/10.18239/...)`) y nunca inventes uno si no existe. **No muestres el identificador interno `article_id` ni menciones la página del PDF al usuario**; usa `article_id` solo internamente en los comandos `indice`, `seccion` y `articulo`.
 3. **Prioridad a los últimos 3 años de publicación:**
    - Salvo que el usuario pida explícitamente un año, periodo, autor o artículo anterior concreto (o una evolución histórica), **prioriza y desarrolla primero los artículos de los últimos 3 años** (`reciente: true`, actualmente 2024–2026).
    - Si hay tanto resultados recientes como anteriores, desarrolla primero los recientes y **cierra con una pregunta de seguimiento ofreciendo ampliar con los estudios de años anteriores**.
