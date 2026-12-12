@@ -599,6 +599,111 @@ class OcnosSQLite:
             "blocks": blocks,
         }
 
+    def get_article_markdown(
+        self,
+        identifier: str,
+        include_references: bool = False,
+        max_chars: int = 35000,
+    ) -> dict[str, Any]:
+        """Reconstruye un artículo completo en Markdown limpio al vuelo desde SQLite."""
+        article_id = self._resolve_id(identifier)
+        if not article_id:
+            return {"error": f"No se encontró el artículo '{identifier}'."}
+
+        art = self.conn.execute(
+            """
+            SELECT article_id, title, year, volume, issue, language, journal, doi,
+                   acknowledgements, funding
+            FROM articles WHERE article_id = ?
+            """,
+            (article_id,),
+        ).fetchone()
+        authors = self._authors(article_id)
+
+        lines: list[str] = [f"# {art['title']}", ""]
+        if authors:
+            lines.append(f"**Autores:** {', '.join(authors)}")
+            lines.append("")
+
+        pub_bits: list[str] = []
+        if art["journal"]:
+            pub_bits.append(str(art["journal"]))
+        if art["year"] is not None:
+            pub_bits.append(f"Año {art['year']}")
+        if art["volume"]:
+            pub_bits.append(f"Vol. {art['volume']}")
+        if art["issue"]:
+            pub_bits.append(f"Núm. {art['issue']}")
+        if art["doi"]:
+            pub_bits.append(f"DOI: {art['doi']}")
+        if pub_bits:
+            lines.append(f"**Publicación:** {' · '.join(pub_bits)}")
+            lines.append("")
+
+        abstracts = self.conn.execute(
+            "SELECT language, text, keywords_json FROM abstracts WHERE article_id = ?",
+            (article_id,),
+        ).fetchall()
+        for ab in abstracts:
+            ab_text = (ab["text"] or "").strip()
+            kws = json.loads(ab["keywords_json"] or "[]")
+            if not ab_text and not kws:
+                continue
+            heading = f"## Resumen ({ab['language']})" if ab["language"] else "## Resumen"
+            lines.extend([heading, ""])
+            if ab_text:
+                lines.extend([ab_text, ""])
+            if kws:
+                lines.extend([f"**Palabras clave:** {', '.join(kws)}", ""])
+
+        sections = self.conn.execute(
+            "SELECT level, heading, text FROM sections WHERE article_id = ? ORDER BY seq ASC",
+            (article_id,),
+        ).fetchall()
+        for sec in sections:
+            heading = (sec["heading"] or "").strip()
+            text = (sec["text"] or "").strip()
+            if heading:
+                hashes = "#" * min(int(sec["level"] or 1) + 1, 6)
+                lines.extend([f"{hashes} {heading}", ""])
+            if text:
+                lines.extend([text, ""])
+
+        if art["acknowledgements"]:
+            lines.extend(["## Agradecimientos", "", str(art["acknowledgements"]).strip(), ""])
+        if art["funding"]:
+            lines.extend(["## Financiación", "", str(art["funding"]).strip(), ""])
+
+        if include_references:
+            refs = self.conn.execute(
+                "SELECT raw FROM references_bib WHERE article_id = ? ORDER BY seq ASC",
+                (article_id,),
+            ).fetchall()
+            if refs:
+                lines.extend(["## Referencias bibliográficas", ""])
+                for idx, ref in enumerate(refs, start=1):
+                    if ref["raw"]:
+                        lines.append(f"{idx}. {ref['raw']}")
+                lines.append("")
+
+        markdown = "\n".join(lines).strip()
+        truncated = False
+        if max_chars > 0 and len(markdown) > max_chars:
+            markdown = markdown[:max_chars] + "\n\n...[artículo truncado por longitud]"
+            truncated = True
+
+        return {
+            "article_id": article_id,
+            "title": art["title"],
+            "authors": authors,
+            "year": art["year"],
+            "volume": art["volume"],
+            "issue": art["issue"],
+            "doi": art["doi"],
+            "truncated": truncated,
+            "markdown": markdown,
+        }
+
     def search_citations(
         self,
         query: str | None = None,
@@ -811,6 +916,23 @@ def build_parser() -> argparse.ArgumentParser:
     p_sec.add_argument("article_id", type=str)
     p_sec.add_argument("seccion", type=str)
 
+    p_art = sub.add_parser(
+        "articulo",
+        help="Reconstruye y devuelve el artículo completo en Markdown limpio desde SQLite.",
+    )
+    p_art.add_argument("article_id", type=str)
+    p_art.add_argument(
+        "--con-referencias",
+        action="store_true",
+        help="Incluye también la lista completa de referencias bibliográficas.",
+    )
+    p_art.add_argument(
+        "--max-chars",
+        type=int,
+        default=35000,
+        help="Límite de caracteres de salida (0 para sin límite).",
+    )
+
     p_cit = sub.add_parser("citas", help="Busca referencias bibliográficas y citas en contexto.")
     p_cit.add_argument("--consulta", type=str)
     p_cit.add_argument("--article-id", type=str)
@@ -891,6 +1013,12 @@ def main() -> int:
             result = store.get_outline(args.article_id)
         elif args.cmd == "seccion":
             result = store.get_section(args.article_id, args.seccion)
+        elif args.cmd == "articulo":
+            result = store.get_article_markdown(
+                args.article_id,
+                include_references=args.con_referencias,
+                max_chars=args.max_chars,
+            )
         elif args.cmd == "citas":
             result = store.search_citations(
                 query=args.consulta,

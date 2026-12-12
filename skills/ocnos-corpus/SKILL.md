@@ -26,11 +26,11 @@ python3 scripts/ocnos_query.py actualizar
    python3 scripts/ocnos_query.py buscar --texto "biblioteca escolar"
    ```
 
-2. **Búsqueda de pasajes por relevancia BM25 (temáticas abiertas):**
+2. **Búsqueda de pasajes por relevancia BM25 (temáticas abiertas y expansión conceptual):**
    ```bash
-   python3 scripts/ocnos_query.py buscar-texto --consulta "lectura placer adolescentes cultura digital" --modo any --limite 10
+   python3 scripts/ocnos_query.py buscar-texto --consulta "lectura placer adolescentes jóvenes secundaria ocio hábitos" --modo any --limite 10
    ```
-   *Consejo:* como esta versión no usa vectores, en preguntas temáticas abiertas formula **1 o 2 consultas** combinando términos clave y sinónimos con `--modo any`, y luego lee las secciones más relevantes con `seccion`.
+   *Estrategia recomendada para preguntas temáticas o conceptuales:* como esta skill funciona 100 % offline con `SQLite + FTS5` (sin vectores), amplía siempre la consulta con **sinónimos, variantes léxicas y conceptos cercanos** usando `--modo any` (1 o 2 llamadas enfocadas), y luego profundiza leyendo las secciones clave con `seccion` o el artículo completo con `articulo`.
 
 3. **Índice, resúmenes y palabras clave de un artículo:**
    ```bash
@@ -42,14 +42,20 @@ python3 scripts/ocnos_query.py actualizar
    python3 scripts/ocnos_query.py seccion <article_id_o_doi> "Metodología"
    ```
 
-5. **Citas en contexto y referencias bibliográficas:**
+5. **Leer un artículo completo en Markdown limpio (reconstruido al vuelo desde SQLite):**
+   ```bash
+   python3 scripts/ocnos_query.py articulo <article_id_o_doi>
+   python3 scripts/ocnos_query.py articulo <article_id_o_doi> --con-referencias
+   ```
+
+6. **Citas en contexto y referencias bibliográficas:**
    ```bash
    python3 scripts/ocnos_query.py citas --consulta "Galtung" --limite 20
    python3 scripts/ocnos_query.py citas --article-id <article_id> --limite 30
    python3 scripts/ocnos_query.py citas --consulta "Paladines-Paredes" --solo-en-corpus
    ```
 
-6. **Estadísticas del corpus:**
+7. **Estadísticas del corpus:**
    ```bash
    python3 scripts/ocnos_query.py estadisticas --metrica resumen
    python3 scripts/ocnos_query.py estadisticas --metrica por_anio
