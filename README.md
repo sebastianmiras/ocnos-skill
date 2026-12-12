@@ -1,8 +1,8 @@
 # Ocnos Corpus Skill (`ocnos-skill`)
 
-Skill instalable para agentes de IA (**Codex, Claude Code, Cursor, Antigravity, Gemini CLI, GitHub Copilot, OpenCode**, etc.) que permite consultar de forma rigurosa el corpus completo de la revista académica **Ocnos (Revista de Estudios sobre Lectura)**.
+Skill instalable para agentes de IA (**Codex, Claude Code, Cursor, Antigravity, Gemini CLI, GitHub Copilot, OpenCode**, etc.) que permite consultar de forma rigurosa el corpus completo de la revista académica **Ocnos. Revista de Estudios sobre Lectura**.
 
-* **Cobertura completa:** 347 artículos (2005–2026), 639 autores, 4 121 secciones, 13 197 referencias bibliográficas y 16 286 citas en contexto.
+* **Cobertura completa.**
 * **Cero dependencias externas:** funciona solo con la librería estándar de Python 3 (`sqlite3` + `FTS5`), sin GPU, sin servidores ni claves de API.
 * **Ligera y offline:** en la primera consulta descarga automáticamente la base comprimida (`ocnos.db.gz`, ~18 MB) desde GitHub Releases y la guarda en caché local; a partir de ahí responde en milisegundos y sin conexión.
 * **Actualizaciones automáticas:** comprueba cada 30 días si se ha publicado un nuevo número de la revista.
