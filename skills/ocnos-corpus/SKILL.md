@@ -9,8 +9,8 @@ Esta skill te permite responder preguntas sobre el corpus completo de la revista
 
 ## Herramienta disponible
 
-Ejecuta el script `scripts/ocnos_query.py` (relativo a esta carpeta de skill) con Python 3.
-En la primera ejecución, si `ocnos.db` no existe en local ni en la caché del usuario (`~/.cache/ocnos-corpus/ocnos.db`), el script la descarga automáticamente (~18 MB comprimido) desde la última Release de `sebastianmiras/ocnos-skill` y la guarda en caché para funcionar sin conexión en consultas posteriores. Además, comprueba automáticamente cada 30 días (de forma silenciosa y sin bloquear si no hay conexión) si existe una nueva Release para actualizar la base.
+Ejecuta el script `scripts/ocnos_query.py` (relativo a esta carpeta de skill) con Python 3 (`python3` en Linux/macOS; en Windows usa `python` o `py` si `python3` no está disponible).
+En la primera ejecución, si `ocnos.db` no existe en local ni en la caché del usuario (`~/.cache/ocnos-corpus/ocnos.db` en Linux/macOS o `%LOCALAPPDATA%\ocnos-corpus\ocnos.db` en Windows), el script la descarga automáticamente (~18 MB comprimido) desde la última Release de `sebastianmiras/ocnos-skill` y la guarda en caché para funcionar sin conexión en consultas posteriores. Además, comprueba automáticamente cada 30 días (de forma silenciosa y sin bloquear si no hay conexión) si existe una nueva Release para actualizar la base.
 
 Para actualizar manualmente la base cuando se publiquen nuevos números de *Ocnos*:
 ```bash
