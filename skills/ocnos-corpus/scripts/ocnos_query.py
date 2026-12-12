@@ -16,6 +16,7 @@ import re
 import shutil
 import sqlite3
 import sys
+import time
 import unicodedata
 import urllib.request
 from pathlib import Path
@@ -24,6 +25,10 @@ from typing import Any
 DEFAULT_DB_URL = (
     "https://github.com/sebastianmiras/ocnos-skill/releases/latest/download/ocnos.db.gz"
 )
+DEFAULT_RELEASES_LATEST_URL = (
+    "https://github.com/sebastianmiras/ocnos-skill/releases/latest"
+)
+DEFAULT_CHECK_INTERVAL_DAYS = 30
 
 
 def normalize_text(value: str) -> str:
@@ -52,10 +57,55 @@ def default_cache_db_path() -> Path:
     return base / "ocnos-corpus" / "ocnos.db"
 
 
+def _meta_path(db_path: Path) -> Path:
+    return db_path.with_name("meta.json")
+
+
+def _read_meta(db_path: Path) -> dict[str, Any]:
+    mp = _meta_path(db_path)
+    if not mp.is_file():
+        return {}
+    try:
+        return json.loads(mp.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _write_meta(db_path: Path, data: dict[str, Any]) -> None:
+    mp = _meta_path(db_path)
+    try:
+        mp.parent.mkdir(parents=True, exist_ok=True)
+        mp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _fetch_latest_release_tag(
+    latest_url: str = DEFAULT_RELEASES_LATEST_URL,
+    timeout: float = 2.5,
+) -> str | None:
+    """Comprueba la etiqueta de la última Release vía HEAD (sin usar la API con límites)."""
+    req = urllib.request.Request(
+        latest_url,
+        method="HEAD",
+        headers={"User-Agent": "ocnos-corpus-skill/1.0"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            final_url = resp.geturl()
+        marker = "/releases/tag/"
+        if marker in final_url:
+            return final_url.split(marker, 1)[1].split("?", 1)[0].strip("/")
+    except Exception:  # noqa: BLE001
+        return None
+    return None
+
+
 def download_and_extract_db(
     url: str,
     dest_path: Path,
     expected_sha256: str | None = None,
+    release_tag: str | None = None,
 ) -> dict[str, Any]:
     """Descarga `ocnos.db.gz`, verifica SHA-256 opcional y descomprime de forma atómica."""
     dest_path.parent.mkdir(parents=True, exist_ok=True)
@@ -86,10 +136,22 @@ def download_and_extract_db(
             shutil.copyfileobj(src_gz, out_db, length=1024 * 256)
 
         db_tmp.replace(dest_path)
+
+        tag = release_tag or (_fetch_latest_release_tag() if url == DEFAULT_DB_URL else None)
+        _write_meta(
+            dest_path,
+            {
+                "tag": tag,
+                "last_checked": time.time(),
+                "sha256_gz": actual_sha256,
+                "url": url,
+            },
+        )
         return {
             "status": "ok",
             "url": url,
             "path": str(dest_path),
+            "tag": tag,
             "downloaded_bytes": bytes_downloaded,
             "sha256_gz": actual_sha256,
         }
@@ -98,6 +160,55 @@ def download_and_extract_db(
             gz_tmp.unlink()
         if db_tmp.exists():
             db_tmp.unlink()
+
+
+def maybe_refresh_cached_db(cache_path: Path) -> None:
+    """Comprueba cada 30 días (configurable) si hay una nueva Release y actualiza la caché."""
+    try:
+        interval_days = float(
+            os.getenv("OCNOS_CHECK_INTERVAL_DAYS", str(DEFAULT_CHECK_INTERVAL_DAYS))
+        )
+    except ValueError:
+        interval_days = float(DEFAULT_CHECK_INTERVAL_DAYS)
+
+    if interval_days <= 0:
+        return
+
+    meta = _read_meta(cache_path)
+    last_checked = float(meta.get("last_checked") or 0)
+    now = time.time()
+    if last_checked and (now - last_checked) < interval_days * 86400:
+        return
+
+    remote_tag = _fetch_latest_release_tag()
+    if not remote_tag:
+        return
+
+    saved_tag = meta.get("tag")
+    if saved_tag and remote_tag == saved_tag:
+        meta["last_checked"] = now
+        _write_meta(cache_path, meta)
+        return
+
+    # Si hay nueva Release (o la caché previa no tenía etiqueta), descargar nueva versión
+    if saved_tag is None:
+        # Primera vez que se crea meta.json sobre una caché ya existente: registrar tag actual
+        meta["tag"] = remote_tag
+        meta["last_checked"] = now
+        _write_meta(cache_path, meta)
+        return
+
+    url = os.getenv("OCNOS_DB_URL", DEFAULT_DB_URL)
+    print(
+        f"Nueva versión del corpus Ocnos detectada ({saved_tag} -> {remote_tag}). Actualizando...",
+        file=sys.stderr,
+        flush=True,
+    )
+    try:
+        download_and_extract_db(url=url, dest_path=cache_path, release_tag=remote_tag)
+    except Exception:  # noqa: BLE001
+        # Si falla la descarga, mantener la caché actual sin interrumpir la consulta
+        pass
 
 
 def resolve_db_path(explicit: Path | None, auto_download: bool = True) -> Path:
@@ -125,6 +236,8 @@ def resolve_db_path(explicit: Path | None, auto_download: bool = True) -> Path:
 
     for path in candidates:
         if path.is_file():
+            if path == cache_path and auto_download:
+                maybe_refresh_cached_db(cache_path)
             return path
 
     if auto_download and explicit is None:
