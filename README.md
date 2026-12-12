@@ -1,6 +1,6 @@
 # Ocnos Corpus Skill (`ocnos-skill`)
 
-Skill instalable para agentes LLM (**Codex, Claude Code, Cursor, Antigravity, Gemini CLI**, etc.) que permite consultar de forma rigurosa el corpus completo de la revista académica **Ocnos (Revista de Estudios sobre Lectura)**.
+Skill instalable para agentes LLM (**Codex, Claude Code, Cursor, Antigravity, Gemini CLI**, etc.) que permite consultar de forma rigurosa el corpus completo de la revista académica **Ocnos. Revista de Estudios sobre Lectura**.
 
 * **Cero dependencias externas:** usa únicamente la librería estándar de Python 3 (`sqlite3` + `FTS5`).
 * **Sin GPU ni servidores:** funciona 100 % en local y sin conexión tras la primera consulta.
