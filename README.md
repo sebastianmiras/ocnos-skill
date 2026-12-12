@@ -134,4 +134,4 @@ Las consultas siguientes son instantáneas y funcionan **100 % sin conexión**.
 * **`npx` no reconocido:** instala [Node.js](https://nodejs.org/) o usa directamente la **Vía 2 (Git)** o la **Vía 3 (ZIP)** de arriba.
 * **En Windows el agente dice que `python3` no existe:** asegúrate de tener Python 3 instalado y en el `PATH` (o indícale al agente que ejecute `python` / `py`).
 * **La skill no aparece en Codex / Claude:** reinicia la aplicación tras copiar la carpeta o ejecutar `npx skills add`.
-* **Comprobar que la descarga funciona manualmente:** ejecuta desde cualquier carpeta `python3 ~/.agents/skills/ocnos-corpus/scripts/ocnos_query.py estadisticas --metrica resumen` (en Windows usa `python`). Debería devolver el resumen JSON con los 347 artículos.
+* **Comprobar que la descarga funciona manualmente:** ejecuta desde cualquier carpeta `python3 ~/.agents/skills/ocnos-corpus/scripts/ocnos_query.py estadisticas --metrica resumen` (en Windows usa `python`). Debería devolver el resumen JSON con los artículos.
