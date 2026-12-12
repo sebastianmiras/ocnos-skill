@@ -1,4 +1,4 @@
-# Ocnos Corpus Skill (`ocnos-skill`)
+# Ocnos Skill (`ocnos-skill`)
 
 Skill instalable para agentes de IA (**Codex, Claude Code, Cursor, Antigravity, Gemini CLI, GitHub Copilot, OpenCode**, etc.) que permite consultar de forma rigurosa el corpus completo de la revista académica **Ocnos. Revista de Estudios sobre Lectura**.
 
